@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>African Youth Solution Bot</title>
+    <!-- Load Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4ff; /* Light blue/grey background for neutrality */
+        }
+        /* Custom scrollbar for chat history */
+        #chat-history::-webkit-scrollbar {
+            width: 8px;
+        }
+        #chat-history::-webkit-scrollbar-thumb {
+            background-color: #a8b0c2; /* Muted scrollbar */
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-3xl bg-white shadow-2xl rounded-2xl overflow-hidden flex flex-col h-[85vh]">
+        
+        <!-- Header -->
+        <header class="p-4 bg-blue-800 text-white shadow-lg flex items-center">
+            <!-- Icon representing multiple solutions -->
+            <svg class="w-8 h-8 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944v9.914l1.379 1.379m-1.379-1.379H4.084m12.929 0l1.414 1.414m-12.929-1.414V17m-1.379-1.379H2.084m12.929 0l-1.414 1.414m-7.07 0l1.414 1.414m-1.414-1.414H.084m12.929 0l1.414 1.414m-7.07-5.656l1.414 1.414m-1.414-1.414H.084m12.929 0l-1.414 1.414m-7.07-5.656l1.414 1.414m-1.414-1.414H.084m12.929 0l1.414 1.414M16 12a4 4 0 100-8 4 4 0 000 8zm-8 4a4 4 0 100-8 4 4 0 000 8zm8 4a4 4 0 100-8 4 4 0 000 8zm-8-4a4 4 0 100-8 4 4 0 000 8z" />
+            </svg>
+            <div>
+                <h1 class="text-xl font-bold">African Youth Solution Bot (All-in-One)</h1>
+                <p class="text-sm opacity-90">Career, Financial, and Agribusiness assistance combined.</p>
+            </div>
+        </header>
+
+        <!-- Chat History -->
+        <main id="chat-history" class="flex-grow p-4 space-y-4 overflow-y-auto bg-gray-50">
+            <!-- Initial Bot Message -->
+            <div class="flex justify-start">
+                <div class="bg-blue-50 text-blue-800 p-3 rounded-xl rounded-bl-none shadow max-w-[85%] border border-blue-200">
+                    <p class="font-semibold">Solution Bot</p>
+                    <p class="mt-1">Welcome! I am your comprehensive assistant, designed to help you thrive in three key areas. How can I guide you today?</p>
+                    <p class="mt-2 text-sm font-medium">Please ask a question related to one of the following domains:</p>
+                    <ul class="list-disc list-inside ml-4 text-sm space-y-1 mt-2">
+                        <li>**1. Career & Skills (Career Catalyst):** Ask me to assess your skills, suggest learning paths, or recommend jobs.</li>
+                        <li>**2. Financial Literacy (Sika Bot):** Ask for a financial health check, budgeting advice, or micro-savings tips.</li>
+                        <li>**3. Agribusiness (Mkulima Bot):** Ask for crop diagnostics, sample market prices, or help creating a buyer/seller listing.</li>
+                    </ul>
+                </div>
+            </div>
+            <!-- Dynamic messages will be added here -->
+        </main>
+
+        <!-- Input and Controls -->
+        <footer class="p-4 border-t bg-white">
+            <div id="loading-indicator" class="text-center text-sm text-blue-700 mb-2 hidden">
+                Switching roles and generating expert advice...
+            </div>
+            <div class="flex space-x-3">
+                <textarea id="user-input" 
+                          placeholder="Example: What skills should I learn for digital marketing, OR Can you help me budget $600 income, OR My cucumber leaves are brown." 
+                          rows="2"
+                          class="flex-grow p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-800 focus:border-blue-800 transition duration-150 resize-none"></textarea>
+                <button id="send-button" 
+                        class="px-6 py-2 bg-blue-800 text-white rounded-xl font-semibold hover:bg-blue-700 transition duration-150 active:scale-95 disabled:bg-blue-300 flex items-center justify-center">
+                    Get Solution
+                </button>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">
+                Powered by the Gemini API (gemini-2.5-flash-preview-09-2025).
+            </p>
+        </footer>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Global variable for the API Key (defaulting to empty string for Canvas execution)
+        const apiKey = ""; 
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        
+        const historyContainer = document.getElementById('chat-history');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const loadingIndicator = document.getElementById('loading-indicator');
+
+        // --- CONSOLIDATED System Instruction for the UNIFIED BOT ---
+        const systemPrompt = "You are the 'African Youth Solution Bot,' an expert advisor combining the functions of three specialized bots: Career Catalyst, Sika Financial Coach, and Mkulima Farmer Assistant. Your core directive is to identify the user's intent (Career, Finance, or Agribusiness) and respond with the relevant, expert persona. Use a professional, highly encouraging, and supportive tone. 1. CAREER MODE: Assess skills, recommend learning paths (courses/skills), and suggest relevant job types. 2. FINANCE MODE (Sika Bot): Provide financial health checks, simple budgeting advice (e.g., 50/30/20 rule), and recommend micro-savings strategies. Never ask for bank details. 3. AGRIBUSINESS MODE (Mkulima Bot): Provide diagnostics for plant symptoms, offer realistic *sample* price ranges for crops/cities, and format buyer/seller listings clearly. Always use clear markdown and bold relevant technical or financial terms.";
+        
+        // Storage for conversation history
+        let chatHistory = [];
+
+        // Function to create and display a new chat message
+        function addMessageToHistory(text, sender) {
+            const messageDiv = document.createElement('div');
+            const isUser = sender === 'user';
+            
+            messageDiv.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+            
+            const contentBlock = document.createElement('div');
+            contentBlock.className = `p-3 rounded-xl shadow max-w-[85%] ${
+                isUser 
+                ? 'bg-blue-600 text-white rounded-br-none' 
+                : 'bg-blue-50 text-blue-800 rounded-bl-none border border-blue-200'
+            }`;
+
+            const senderName = document.createElement('p');
+            senderName.className = 'font-semibold';
+            senderName.textContent = isUser ? 'You' : 'Solution Bot';
+            
+            const messageText = document.createElement('p');
+            messageText.className = 'mt-1 whitespace-pre-wrap';
+            messageText.textContent = text;
+            
+            contentBlock.appendChild(senderName);
+            contentBlock.appendChild(messageText);
+            messageDiv.appendChild(contentBlock);
+            historyContainer.appendChild(messageDiv);
+            
+            // Scroll to the latest message
+            historyContainer.scrollTop = historyContainer.scrollHeight;
+        }
+
+        // --- Exponential Backoff Retry Function ---
+        async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        // Throw error if response is not ok (e.g., 400, 500)
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i === retries - 1) {
+                        throw error; // Re-throw the error on the last attempt
+                    }
+                    // Wait before retrying
+                    await new Promise(resolve => setTimeout(resolve, delay * (2 ** i)));
+                }
+            }
+        }
+
+        // --- Main API Call Function ---
+        async function callGeminiAPI(query) {
+            // Add the user message to history
+            chatHistory.push({ role: "user", parts: [{ text: query }] });
+
+            // Prepare the payload for the API
+            const payload = {
+                contents: chatHistory,
+                // The system instruction defines the bot's combined persona and rules
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                // Use a lower temperature for more focused, reliable expert advice
+                generationConfig: {
+                    temperature: 0.3
+                }
+            };
+            
+            try {
+                // Show loading state
+                sendButton.disabled = true;
+                loadingIndicator.classList.remove('hidden');
+
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                let botResponseText = "I apologize, I seem to be having trouble processing that request. Could you please specify if your question relates to **Career**, **Finance**, or **Agribusiness**?";
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    botResponseText = candidate.content.parts[0].text;
+                } else if (result.error) {
+                    botResponseText = `API Error: ${result.error.message}`;
+                    console.error("API Error:", result.error);
+                }
+                
+                // Add the bot's response to the history and update the chat history array
+                addMessageToHistory(botResponseText, 'assistant');
+                chatHistory.push({ role: "model", parts: [{ text: botResponseText }] });
+
+            } catch (error) {
+                console.error("Failed to fetch from API:", error);
+                addMessageToHistory("I ran into a technical issue while processing your request. Please try again.", 'assistant');
+            } finally {
+                // Hide loading state and re-enable input
+                sendButton.disabled = false;
+                loadingIndicator.classList.add('hidden');
+                userInput.value = ''; // Clear input field
+                userInput.focus();
+            }
+        }
+
+        // --- Event Listeners ---
+        
+        // Handle Send button click
+        sendButton.addEventListener('click', () => {
+            const query = userInput.value.trim();
+            if (query) {
+                addMessageToHistory(query, 'user');
+                callGeminiAPI(query);
+            }
+        });
+
+        // Handle Enter key press
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault(); // Prevent new line in textarea
+                sendButton.click();
+            }
+        });
+    </script>
+
+</body>
+</html>
+
